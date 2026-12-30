@@ -6,7 +6,13 @@
 
 @layer base {
   html {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+      'Plus Jakarta Sans',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
     scroll-behavior: smooth;
   }
 
@@ -40,5 +46,525 @@
   }
   .print\:hidden {
     display: none !important;
+  }
+}
+
+/* Sri Keerthi storefront */
+.skt,
+.skt-head {
+  background: #faf9f4;
+  color: #103a34;
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+}
+.wrap {
+  width: min(88%, 1230px);
+  margin-inline: auto;
+}
+.skt-head {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid #143d3314;
+}
+.skt-head :is(.wrap, nav, .contact, a),
+.options,
+.options button,
+.sectionTitle,
+.sectionTitle a,
+.planner span,
+.planner form button,
+.intro a,
+.caption,
+.services a,
+.kicker {
+  display: flex;
+  align-items: center;
+}
+.skt-head .wrap,
+.sectionTitle {
+  justify-content: space-between;
+  height: 80px;
+}
+.brand {
+  gap: 10px;
+  font:
+    bold 25px/1 Georgia,
+    serif;
+  letter-spacing: -1px;
+}
+.brand small {
+  display: block;
+  font: 700 10px Arial;
+  letter-spacing: 5px;
+  margin: 5px 0 0 2px;
+}
+.skt-head nav {
+  gap: clamp(17px, 2vw, 34px);
+  font-size: 14px;
+  font-weight: 600;
+}
+.skt-head nav a {
+  position: relative;
+  padding: 9px 0;
+}
+.skt-head nav a:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: #d78c19;
+  transform: scaleX(0);
+  transition: 0.3s;
+}
+.skt-head nav :is(.active, a:hover):after {
+  transform: scaleX(1);
+}
+.contact {
+  gap: 14px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.contact a {
+  gap: 9px;
+  border-radius: 32px;
+  padding: 11px;
+  border: 1px solid #ced6cd;
+}
+.contact a:first-child {
+  background: #103a34;
+  color: white;
+  padding-inline: 18px;
+}
+.menu {
+  display: none;
+}
+.ghats {
+  position: relative;
+  overflow: hidden;
+  background: #0b2722;
+  color: white;
+}
+.ghats > img,
+.ghats:after,
+.destinations img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ghats > img {
+  object-position: 66% 63%;
+  animation: drive 1.8s ease-out;
+}
+.ghats:after {
+  content: '';
+  background:
+    linear-gradient(90deg, #04241fc9, transparent 70%), linear-gradient(0deg, #021e1b9e, transparent 37%);
+}
+.ghats .wrap {
+  min-height: clamp(545px, 43vw, 680px);
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: 48px 0 115px;
+}
+.kicker {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 2.3px;
+  font-weight: 700;
+  gap: 12px;
+}
+.kicker:before {
+  content: '';
+  width: 36px;
+  height: 2px;
+  background: #efac30;
+}
+.intro {
+  animation: rise 0.85s ease-out;
+}
+.intro .kicker,
+.intro em {
+  color: #ffcf72;
+}
+.skt h1,
+.skt h2,
+.destinations span {
+  font:
+    normal clamp(74px, 7vw, 110px)/0.97 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.045em;
+}
+.skt h1 {
+  margin: 22px 0;
+}
+.intro p {
+  font-size: clamp(16px, 1.2vw, 19px);
+  line-height: 1.65;
+  color: #fffdf4;
+}
+.intro a,
+.sectionTitle a,
+.services a {
+  gap: 13px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.intro a {
+  margin-top: 24px;
+  width: fit-content;
+}
+.intro a svg {
+  transition: 0.3s;
+  color: #ffcf72;
+}
+.intro a:hover svg {
+  transform: translateY(5px);
+}
+.caption {
+  position: absolute;
+  right: 0;
+  bottom: 110px;
+  gap: 6px;
+  font-size: 13px;
+  text-shadow: 0 1px 6px #000;
+}
+.planner {
+  position: relative;
+  z-index: 2;
+  margin-top: -83px;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 14px 40px #0b292015;
+  padding: 0 32px;
+  scroll-margin-top: 105px;
+}
+.options {
+  gap: 34px;
+  border-bottom: 1px solid #e4e7df;
+}
+.options button {
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 20px 0;
+  border-bottom: 3px solid transparent;
+  color: #626e6c;
+}
+.options [aria-pressed='true'] {
+  color: #103a34;
+  border-color: #edac32;
+}
+.planner form {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.1fr 1.1fr 1fr 0.8fr auto;
+  padding: 25px 0 28px;
+}
+.planner label {
+  padding: 0 1.6vw;
+  min-width: 0;
+  border-left: 1px solid #dee4df;
+}
+.planner label:first-child {
+  padding-left: 0;
+  border: 0;
+}
+.planner span {
+  font-size: 12px;
+  gap: 7px;
+  color: #556763;
+  font-weight: 600;
+}
+.planner span svg {
+  width: 16px;
+  height: 16px;
+  color: #26766a;
+}
+.planner input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: white;
+  font-weight: 700;
+  color: #152e2b;
+  font-size: 16px;
+  margin-top: 7px;
+  height: 27px;
+  text-overflow: ellipsis;
+}
+.planner form button {
+  justify-content: center;
+  gap: 20px;
+  border-radius: 12px;
+  background: #ffc356;
+  color: #132f29;
+  padding: 19px 26px;
+  font-weight: 800;
+  transition: 0.25s;
+}
+.planner form button:hover {
+  background: #ffd07e;
+  transform: translateY(-2px);
+}
+.places,
+.services {
+  padding: 76px 0;
+}
+.sectionTitle {
+  height: auto;
+  margin: 12px 0 30px;
+}
+.skt h2 {
+  font-size: clamp(38px, 4vw, 62px);
+}
+.destinations {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+.destinations button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  aspect-ratio: 1.24;
+  background: #103a34;
+}
+.destinations img {
+  transition: transform 0.75s;
+}
+.destinations button:hover img {
+  transform: scale(1.07);
+}
+.destinations span {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: white;
+  background: linear-gradient(transparent, #001b19d9);
+  padding: 25% 24px 25px;
+  font-size: 36px;
+}
+.services {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid #ced6cd;
+}
+.services h2 {
+  margin: 20px 0;
+}
+.services > div + div a {
+  padding: 20px 0;
+  border-bottom: 1px solid #ced6cd;
+}
+.services a:hover,
+.sectionTitle a:hover {
+  color: #a86408;
+}
+.services a svg:last-child {
+  margin-left: auto;
+}
+.services small {
+  display: block;
+  font-weight: 500;
+  margin-top: 4px;
+}
+@keyframes drive {
+  from {
+    transform: scale(1.07);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+@supports (animation-timeline: view()) {
+  .destinations button {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 65%;
+  }
+}
+@media (max-width: 1130px) {
+  .wrap {
+    width: 92%;
+  }
+  .menu {
+    display: block;
+  }
+  .skt-head .wrap nav {
+    display: none;
+  }
+  .skt-head .wrap nav.show {
+    display: grid;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    background: #faf9f4;
+    padding: 18px 5%;
+    gap: 8px;
+    box-shadow: 0 14px 20px #0002;
+  }
+  .planner {
+    padding: 0 20px;
+  }
+  .planner form button {
+    padding: 17px;
+    gap: 8px;
+  }
+}
+@media (max-width: 900px) {
+  .planner form {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .planner label:nth-of-type(odd) {
+    padding: 0;
+    border: none;
+  }
+  .planner form button {
+    grid-column: 1/-1;
+  }
+  .destinations {
+    display: flex;
+    overflow: auto;
+    scroll-snap-type: x mandatory;
+  }
+  .destinations button {
+    flex: none;
+    width: min(78vw, 350px);
+    scroll-snap-align: start;
+  }
+  .ghats > img {
+    object-position: 71% center;
+  }
+  .ghats:after {
+    background: linear-gradient(90deg, #031c18dc, transparent);
+  }
+  .services {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+}
+@media (max-width: 650px) {
+  .skt-head .wrap {
+    height: 66px;
+  }
+  .brand {
+    font-size: 21px;
+    gap: 7px;
+  }
+  .brand img {
+    width: 36px;
+  }
+  .brand small {
+    font-size: 8px;
+    letter-spacing: 4px;
+  }
+  .contact {
+    gap: 8px;
+  }
+  .contact a:first-child,
+  .contact a {
+    padding: 8px;
+  }
+  .contact span,
+  .caption,
+  .intro a {
+    display: none;
+  }
+  .ghats .wrap {
+    min-height: 465px;
+    align-items: start;
+    padding: 38px 4px 0;
+  }
+  .ghats > img {
+    object-position: 78% 55%;
+    height: 79%;
+    top: auto;
+  }
+  .ghats:after {
+    background: linear-gradient(#092720 21%, #092720bf 39%, transparent 68%);
+  }
+  .skt h1 {
+    font-size: clamp(47px, 13.8vw, 70px);
+    margin: 15px 0;
+  }
+  .kicker {
+    font-size: 9px;
+  }
+  .intro p {
+    font-size: 14px;
+    max-width: 320px;
+  }
+  .planner {
+    margin-top: -45px;
+    padding: 0 15px;
+    border-radius: 15px;
+  }
+  .options {
+    gap: 5px;
+    justify-content: space-between;
+  }
+  .options button {
+    font-size: clamp(10px, 2.75vw, 13px);
+    gap: 4px;
+    padding: 16px 0;
+  }
+  .options svg {
+    width: 15px;
+  }
+  .planner form {
+    padding: 18px 0;
+    gap: 15px;
+  }
+  .planner input {
+    margin-top: 3px;
+  }
+  .planner label:nth-of-type(even) {
+    padding-left: 14px;
+  }
+  .planner form button {
+    padding: 13px;
+  }
+  .places,
+  .services {
+    padding: 45px 0;
+  }
+  .sectionTitle a {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .sectionTitle {
+    margin-bottom: 20px;
+  }
+  .sectionTitle h2 {
+    font-size: 32px;
+  }
+  .destinations {
+    gap: 12px;
+  }
+  .destinations span {
+    font-size: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .skt *,
+  .skt-head * {
+    animation: none !important;
+    transition: none !important;
   }
 }

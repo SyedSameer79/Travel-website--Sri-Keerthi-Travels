@@ -1,3 +1,4 @@
+import { BookingFormModal } from '@/components/booking/BookingFormModal';
 import React, { useEffect, useState } from 'react';
 import { Car, Sparkles } from 'lucide-react';
 import { SEO } from '@/components/common/SEO';
@@ -11,6 +12,8 @@ import { Vehicle } from '@/types';
 export const VehiclesPage: React.FC = () => {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selectedType, setSelectedType] = useState<string>('all');
+  const [failed,setFailed] = useState(false);
+  const [request,setRequest] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -19,6 +22,7 @@ export const VehiclesPage: React.FC = () => {
         const data = await vehicleService.getVehicles(true);
         setVehicles(data);
       } catch (err) {
+        setFailed(true);
         console.error('Error fetching cars:', err);
       } finally {
         setIsLoading(false);
@@ -59,7 +63,13 @@ export const VehiclesPage: React.FC = () => {
       <VehicleFilter selectedType={selectedType} onSelectType={setSelectedType} />
 
       {/* Vehicle Grid */}
-      {isLoading ? (
+      {failed ? (
+        <div className="p-6 rounded-xl bg-white text-center">
+          <p>We couldn’t load current availability. Send your travel dates for a quote.</p>
+          <button className="bg-navy-900 text-white px-5 py-3 rounded-xl mt-4" onClick={()=>setRequest(true)}>Request a quote</button>
+          {request && <BookingFormModal isOpen serviceType="car_rental" onClose={()=>setRequest(false)}/>}
+        </div>
+      ) : isLoading ? (
         <LoadingSpinner message="Loading available fleet..." />
       ) : filteredVehicles.length === 0 ? (
         <EmptyState

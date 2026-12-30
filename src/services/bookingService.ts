@@ -4,6 +4,7 @@ import { Booking, BookingStatus, PaymentStatus } from '@/types';
 export const bookingService = {
   async createBooking(
     bookingData: Omit<Booking, 'id' | 'reference_code' | 'created_at' | 'updated_at' | 'booking_status' | 'payment_status'> & {
+      requestId: string;
       booking_status?: BookingStatus;
       payment_status?: PaymentStatus;
     }
@@ -35,17 +36,13 @@ export const bookingService = {
       booking_status: bookingData.booking_status || 'pending',
     };
 
-    const { data, error } = await supabase
-      .from('bookings')
-      .insert([payload])
-      .select()
-      .single();
-
-    if (error) {
-      throw new Error(error.message || 'Failed to create booking in database');
-    }
-
-    return data as Booking;
+    // Guests can insert but cannot read bookings. Never request RETURNING *.
+    const id = bookingData.requestId;
+    const reference_code = 'SKT-' + id.replaceAll('-', '').slice(0, 12).toUpperCase();
+    const row = { ...payload, id, reference_code };
+    const { error } = await supabase.from('bookings').insert(row);
+    if (error) throw error;
+    return row as Booking;
   },
 
   async getCustomerBookings(userId: string): Promise<Booking[]> {

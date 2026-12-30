@@ -1,3 +1,4 @@
+import { BookingFormModal } from '@/components/booking/BookingFormModal';
 import React, { useEffect, useState } from 'react';
 import { Bus, ShieldCheck, Star } from 'lucide-react';
 import { SEO } from '@/components/common/SEO';
@@ -11,6 +12,8 @@ import { TempoTraveller } from '@/types';
 export const TempoTravellersPage: React.FC = () => {
   const [tempos, setTempos] = useState<TempoTraveller[]>([]);
   const [selectedSeating, setSelectedSeating] = useState<string>('all');
+  const [failed,setFailed] = useState(false);
+  const [request,setRequest] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -19,6 +22,7 @@ export const TempoTravellersPage: React.FC = () => {
         const data = await tempoService.getTempoTravellers(true);
         setTempos(data);
       } catch (err) {
+        setFailed(true);
         console.error('Error fetching tempo travellers:', err);
       } finally {
         setIsLoading(false);
@@ -59,7 +63,13 @@ export const TempoTravellersPage: React.FC = () => {
       <TempoFilter selectedSeating={selectedSeating} onSelectSeating={setSelectedSeating} />
 
       {/* Grid */}
-      {isLoading ? (
+      {failed ? (
+        <div className="p-6 rounded-xl bg-white text-center">
+          <p>We couldn’t load current availability. Send your travel dates for a quote.</p>
+          <button className="bg-navy-900 text-white px-5 py-3 rounded-xl mt-4" onClick={()=>setRequest(true)}>Request a quote</button>
+          {request && <BookingFormModal isOpen serviceType="tempo_traveller" onClose={()=>setRequest(false)}/>}
+        </div>
+      ) : isLoading ? (
         <LoadingSpinner message="Loading tempo traveller fleet..." />
       ) : filteredTempos.length === 0 ? (
         <EmptyState

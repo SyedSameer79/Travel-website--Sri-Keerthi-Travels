@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 
@@ -19,13 +20,11 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidth = 'lg',
 }) => {
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
+    if (!isOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = previous;
     };
   }, [isOpen]);
 
@@ -41,17 +40,26 @@ export const Modal: React.FC<ModalProps> = ({
     '4xl': 'max-w-4xl',
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
+  return createPortal(
+    <div
+      key={subtitle}
+      className="fixed inset-0 z-[70] overflow-y-auto"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+    >
       {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-navy-950/70 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-navy-950/70 backdrop-blur-sm transition-opacity" onClick={onClose} />
 
       {/* Modal Dialog */}
       <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
           className={`relative transform overflow-hidden rounded-3xl bg-white text-left shadow-3d transition-all sm:my-8 w-full ${maxWidthClasses[maxWidth]} border border-slate-200`}
         >
           {/* Header */}
@@ -61,7 +69,9 @@ export const Modal: React.FC<ModalProps> = ({
               {subtitle && <p className="text-xs text-slate-300 mt-0.5">{subtitle}</p>}
             </div>
             <button
+              autoFocus
               type="button"
+              aria-label="Close"
               onClick={onClose}
               className="rounded-xl p-1.5 text-slate-400 hover:text-white hover:bg-navy-800 transition-colors focus:outline-none"
             >
@@ -73,6 +83,7 @@ export const Modal: React.FC<ModalProps> = ({
           <div className="p-6">{children}</div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
