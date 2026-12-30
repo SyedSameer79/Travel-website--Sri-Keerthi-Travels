@@ -1,3 +1,4 @@
+import { BookingFormModal } from '@/components/booking/BookingFormModal';
 import React, { useEffect, useState } from 'react';
 import { Compass, Sparkles } from 'lucide-react';
 import { SEO } from '@/components/common/SEO';
@@ -9,6 +10,8 @@ import { TourPackage } from '@/types';
 
 export const ToursPage: React.FC = () => {
   const [tours, setTours] = useState<TourPackage[]>([]);
+  const [failed,setFailed] = useState(false);
+  const [request,setRequest] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -17,6 +20,7 @@ export const ToursPage: React.FC = () => {
         const data = await tourService.getTourPackages(true);
         setTours(data);
       } catch (err) {
+        setFailed(true);
         console.error('Error fetching tours:', err);
       } finally {
         setIsLoading(false);
@@ -49,7 +53,13 @@ export const ToursPage: React.FC = () => {
       </div>
 
       {/* Grid */}
-      {isLoading ? (
+      {failed ? (
+        <div className="p-6 rounded-xl bg-white text-center">
+          <p>We couldn’t load current availability. Send your travel dates for a quote.</p>
+          <button className="bg-navy-900 text-white px-5 py-3 rounded-xl mt-4" onClick={()=>setRequest(true)}>Request a quote</button>
+          {request && <BookingFormModal isOpen serviceType="tour_package" onClose={()=>setRequest(false)}/>}
+        </div>
+      ) : isLoading ? (
         <LoadingSpinner message="Loading tour packages..." />
       ) : tours.length === 0 ? (
         <EmptyState

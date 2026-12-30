@@ -40,7 +40,7 @@ export const FeedbackCard: React.FC<{ feedback: Feedback }> = ({ feedback }) => 
         <div>
           <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1">
             <span>{feedback.customer_name}</span>
-            <CheckCircle className="w-3.5 h-3.5 text-emerald-500" title="Verified Customer" />
+            <CheckCircle className="w-3.5 h-3.5 text-emerald-500" aria-label="Verified Customer" />
           </h4>
           <p className="text-[11px] text-slate-400">
             {feedback.booking_reference ? `Ref: ${feedback.booking_reference}` : 'Verified Pilgrim'}

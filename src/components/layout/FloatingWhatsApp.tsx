@@ -18,9 +18,9 @@ export const FloatingWhatsApp: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-30 flex flex-col items-end">
       {isOpen && (
-        <div className="mb-3 w-80 bg-white rounded-2xl shadow-3d border border-slate-200 overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200">
+        <div className="mb-3 w-80 max-w-[90vw] bg-white rounded-2xl shadow-3d border border-slate-200 overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200">
           {/* Header */}
           <div className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white p-4 flex items-center justify-between">
             <div className="flex items-center space-x-3">
@@ -31,7 +31,7 @@ export const FloatingWhatsApp: React.FC = () => {
                 <h4 className="font-bold text-sm leading-tight">Sri Keerthi Travels</h4>
                 <p className="text-[11px] text-emerald-100 flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-                  Typically replies in 5 minutes
+                  Ask about a trip
                 </p>
               </div>
             </div>
@@ -73,13 +73,9 @@ export const FloatingWhatsApp: React.FC = () => {
       {/* Floating Action Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="group relative flex items-center justify-center w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white shadow-3d hover:scale-105 transition-all duration-200 focus:outline-none"
+        className="group relative flex items-center justify-center w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white shadow-3d hover:scale-105 transition-all duration-200 focus:outline-none"
         aria-label="Chat on WhatsApp"
       >
-        <span className="absolute -top-1 -right-1 flex h-4 w-4">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-300 border-2 border-white"></span>
-        </span>
         <MessageCircle className="w-7 h-7" />
       </button>
     </div>

@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { PaymentReceipt } from '@/types';
+
 
 export const paymentService = {
   async uploadReceipt(
@@ -7,7 +7,7 @@ export const paymentService = {
     file: File,
     userId?: string | null,
     notes?: string
-  ): Promise<PaymentReceipt> {
+  ): Promise<void> {
     if (!isSupabaseConfigured()) {
       throw new Error('Supabase is not configured. Cannot upload receipt.');
     }
@@ -31,7 +31,7 @@ export const paymentService = {
       .from('payment-receipts')
       .upload(filePath, file, {
         cacheControl: '3600',
-        upsert: true,
+        upsert: false,
       });
 
     if (uploadError) {
@@ -39,7 +39,7 @@ export const paymentService = {
     }
 
     // Insert record in payment_receipts table
-    const { data: receiptData, error: dbError } = await supabase
+    const { error: dbError } = await supabase
       .from('payment_receipts')
       .insert([
         {
@@ -48,14 +48,14 @@ export const paymentService = {
           uploaded_by: userId || null,
           notes: notes || null,
         },
-      ])
-      .select()
-      .single();
+      ]);
 
     if (dbError) {
       throw new Error(`Failed to save receipt record: ${dbError.message}`);
     }
 
+    // Guests can attach a receipt, but cannot update booking status.
+    if (!userId) return;
     // Update booking payment_status to 'receipt_submitted'
     await supabase
       .from('bookings')
@@ -65,7 +65,7 @@ export const paymentService = {
       })
       .eq('id', bookingId);
 
-    return receiptData as PaymentReceipt;
+
   },
 
   async getReceiptSignedUrl(storagePath: string): Promise<string> {

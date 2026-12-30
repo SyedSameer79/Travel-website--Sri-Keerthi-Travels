@@ -1,22 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import confetti from 'canvas-confetti';
-import { 
-  Car, 
-  Calendar, 
-  Clock, 
-  MapPin, 
-  Users, 
-  User, 
-  Phone, 
-  Mail, 
-  CreditCard, 
-  CheckCircle2, 
-  AlertCircle, 
-  Loader2, 
-  ArrowRight, 
+import { useBusiness } from '@/contexts/BusinessContext';
+import {
+  Car,
+  Calendar,
+  Clock,
+  MapPin,
+  Users,
+  User,
+  Phone,
+  Mail,
+  CreditCard,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  ArrowRight,
   ArrowLeft,
   UploadCloud,
-  FileText
+  FileText,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { OfflinePaymentInstructions } from './OfflinePaymentInstructions';
@@ -27,7 +27,13 @@ import { Booking, PaymentMethod, ServiceType, Vehicle, TempoTraveller, TourPacka
 import { formatCurrency } from '@/utils/formatters';
 import { POPULAR_LOCATIONS } from '@/utils/constants';
 
+export const indiaDate = (days = 0) =>
+  new Date(Date.now() + 19800000 + days * 86400000).toISOString().slice(0, 10);
+const addDays = (date: string, days: number) =>
+  new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10);
+
 interface BookingFormModalProps {
+  initial?: { pickup: string; destination: string; date: string; count: number };
   isOpen: boolean;
   onClose: () => void;
   serviceType?: ServiceType;
@@ -40,6 +46,7 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
   onClose,
   serviceType = 'car_rental',
   selectedItem,
+  initial,
   onBookingCreated,
 }) => {
   const { user, profile } = useAuth();
@@ -49,15 +56,24 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
   const [createdBooking, setCreatedBooking] = useState<Booking | null>(null);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState<boolean>(false);
 
+  const { settings } = useBusiness();
+  const [requestId, setRequestId] = useState('');
+  const [failed, setFailed] = useState(false);
+  const capacity =
+    selectedItem && 'seating' in selectedItem
+      ? Number(selectedItem.seating)
+      : { car_rental: 8, tempo_traveller: 26, tour_package: 50 }[serviceType];
+  const tour = selectedItem && 'destinations' in selectedItem ? selectedItem : null;
+  const nights = Math.max(0, (tour?.itinerary?.length || parseInt(tour?.duration || '') || 1) - 1);
   // Form State
   const [currentService, setCurrentService] = useState<ServiceType>(serviceType);
   const [itemTitle, setItemTitle] = useState<string>('');
   const [itemId, setItemId] = useState<string | null>(null);
   const [pickupLocation, setPickupLocation] = useState<string>('Tirupati Railway Station');
   const [destination, setDestination] = useState<string>('Tirumala Balaji Temple');
-  
+
   // Default dates
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = indiaDate();
   const [pickupDate, setPickupDate] = useState<string>(todayStr);
   const [pickupTime, setPickupTime] = useState<string>('06:00');
   const [returnDate, setReturnDate] = useState<string>(todayStr);
@@ -72,30 +88,39 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
   const [specialRequests, setSpecialRequests] = useState<string>('');
 
   // Payment Method
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi_payment');
-  const [estimatedAmount, setEstimatedAmount] = useState<number>(3000);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pay_to_driver');
+  const days = Math.max(1, 1 + (Date.parse(returnDate) - Date.parse(pickupDate)) / 86400000);
+  const estimatedAmount =
+    selectedItem && 'price_per_day' in selectedItem
+      ? Number(selectedItem.price_per_day) * days
+      : Number(tour?.starting_price || 0);
 
-  // Sync with selected item and user profile
   useEffect(() => {
-    if (selectedItem) {
-      setItemTitle(
-        'name' in selectedItem ? selectedItem.name : 'title' in selectedItem ? selectedItem.title : ''
-      );
-      setItemId(selectedItem.id || null);
-      if ('price_per_day' in selectedItem) {
-        setEstimatedAmount(Number(selectedItem.price_per_day) || 3000);
-      } else if ('starting_price' in selectedItem) {
-        setEstimatedAmount(Number(selectedItem.starting_price) || 2499);
-      }
-      if ('seating' in selectedItem) {
-        setPassengerCount(Number(selectedItem.seating) || 4);
-      }
-    } else {
-      setItemTitle('Innova Crysta / Tempo Traveller / Tirumala Tour');
-      setEstimatedAmount(3500);
-    }
+    if (!isOpen) return;
+    const date = initial?.date || indiaDate(1);
+    setRequestId(crypto.randomUUID());
+    setFailed(false);
+    setItemTitle(
+      selectedItem
+        ? 'name' in selectedItem
+          ? selectedItem.name
+          : selectedItem.title
+        : { car_rental: 'Car rental', tempo_traveller: 'Tempo traveller', tour_package: 'Custom tour' }[
+            serviceType
+          ],
+    );
+    setItemId(selectedItem?.id || null);
+    setPickupLocation(initial?.pickup.trim() || 'Tirupati Railway Station');
+    setDestination(initial?.destination.trim() || tour?.destinations.join(' → ') || 'Tirumala');
+    setPassengerCount(initial?.count || Math.min(4, capacity));
+    setPickupDate(date);
+    setReturnDate(addDays(date, nights));
+    setPickupTime('06:00');
+    setReturnTime('20:00');
     setCurrentService(serviceType);
-  }, [selectedItem, serviceType]);
+    setSpecialRequests('');
+    setPaymentMethod('pay_to_driver');
+  }, [isOpen, selectedItem, serviceType]);
 
   useEffect(() => {
     if (profile) {
@@ -106,25 +131,17 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
     }
   }, [profile]);
 
-  // Calculate day difference for estimate
-  useEffect(() => {
-    try {
-      const p = new Date(pickupDate);
-      const r = new Date(returnDate);
-      const diffTime = Math.max(0, r.getTime() - p.getTime());
-      const diffDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1);
-      
-      let baseRate = 3000;
-      if (selectedItem && 'price_per_day' in selectedItem) {
-        baseRate = Number(selectedItem.price_per_day);
-      } else if (selectedItem && 'starting_price' in selectedItem) {
-        baseRate = Number(selectedItem.starting_price);
-      }
-      setEstimatedAmount(baseRate * diffDays);
-    } catch {
-      // Keep existing estimate
-    }
-  }, [pickupDate, returnDate, selectedItem]);
+  const tripError = () => {
+    const start = Date.parse(pickupDate + 'T' + pickupTime + '+05:30');
+    const end = Date.parse(returnDate + 'T' + returnTime + '+05:30');
+    if (!Number.isFinite(start) || start <= Date.now()) return 'Choose a future pickup time in India (IST).';
+    if (!Number.isFinite(end) || end <= start || returnDate < addDays(pickupDate, nights))
+      return 'Choose a return after pickup that covers the full trip.';
+    if (!Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > capacity)
+      return 'Check the passenger count.';
+    if (pickupLocation.trim().toLowerCase() === destination.trim().toLowerCase())
+      return 'Enter a different destination or include your intermediate stops.';
+  };
 
   const handleNext = (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,8 +156,9 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
         setError('Please enter pickup and destination locations');
         return;
       }
-      if (!pickupDate || !returnDate) {
-        setError('Please choose valid dates');
+      const issue = tripError();
+      if (issue) {
+        setError(issue);
         return;
       }
       setStep(2);
@@ -150,7 +168,7 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
         return;
       }
       const cleanPhone = customerPhone.replace(/\D/g, '');
-      if (cleanPhone.length < 10) {
+      if (!/^(91)?[6-9][0-9]{9}$/.test(cleanPhone) || /[^+0-9 ()-]/.test(customerPhone)) {
         setError('Please enter a valid 10-digit Indian mobile number');
         return;
       }
@@ -163,11 +181,19 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
   };
 
   const handleCreateBooking = async () => {
+    if (isSubmitting || !requestId) return;
+    const issue = tripError();
+    if (issue) {
+      setStep(1);
+      setError(issue);
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
 
     try {
       const newBooking = await bookingService.createBooking({
+        requestId,
         user_id: user?.id || null,
         service_type: currentService,
         item_id: itemId,
@@ -180,7 +206,7 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
         return_time: returnTime,
         passenger_count: Number(passengerCount) || 1,
         customer_name: customerName.trim(),
-        customer_phone: customerPhone.trim(),
+        customer_phone: customerPhone.replace(/\D/g, '').slice(-10),
         customer_email: customerEmail.trim(),
         customer_address: customerAddress.trim() || null,
         special_requests: specialRequests.trim() || null,
@@ -191,25 +217,16 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
       setCreatedBooking(newBooking);
       setStep(4);
       if (onBookingCreated) onBookingCreated(newBooking);
-
-      // Trigger Celebration Confetti
-      try {
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
-        });
-      } catch {
-        // Ignore if canvas blocked
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to submit booking. Please verify your connection.');
+    } catch {
+      setFailed(true);
+      setError('We could not verify this request. Check with our team before booking again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const resetAndClose = () => {
+    if (isSubmitting) return;
     setStep(1);
     setCreatedBooking(null);
     setError(null);
@@ -221,12 +238,12 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
       <Modal
         isOpen={isOpen}
         onClose={resetAndClose}
-        title={step === 4 ? 'Booking Confirmed!' : 'Book Sri Keerthi Travels'}
+        title={step === 4 ? 'Request received' : 'Book Sri Keerthi Travels'}
         subtitle={
           step === 4
             ? `Reference Code: ${createdBooking?.reference_code}`
             : `Step ${step} of 3 — ${
-                step === 1 ? 'Journey Details' : step === 2 ? 'Passenger Info' : 'Payment & Review'
+                step === 1 ? 'Journey Details (IST)' : step === 2 ? 'Passenger Info' : 'Payment & Review'
               }`
         }
         maxWidth={step === 4 ? '3xl' : '2xl'}
@@ -234,7 +251,45 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
         {error && (
           <div className="mb-4 bg-red-50 border border-red-200 text-red-700 p-3.5 rounded-xl text-xs flex items-start space-x-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{error}</span>
+            <span role="alert" ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
+              {error}
+              {failed && (
+                <a
+                  className="block underline font-bold mt-2"
+                  target="_blank"
+                  rel="noreferrer"
+                  href={
+                    'https://wa.me/91' +
+                    settings.whatsapp_number +
+                    '?text=' +
+                    encodeURIComponent(
+                      'Please check request SKT-' +
+                        requestId.replaceAll('-', '').slice(0, 12).toUpperCase() +
+                        ' before booking. ' +
+                        itemTitle +
+                        ' for ' +
+                        passengerCount +
+                        ' passengers: ' +
+                        pickupLocation +
+                        ' to ' +
+                        destination +
+                        ', ' +
+                        pickupDate +
+                        ' ' +
+                        pickupTime +
+                        ' to ' +
+                        returnDate +
+                        ' ' +
+                        returnTime +
+                        ' IST. ' +
+                        customerName,
+                    )
+                  }
+                >
+                  Check with Sri Keerthi on WhatsApp ↗
+                </a>
+              )}
+            </span>
           </div>
         )}
 
@@ -247,6 +302,7 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
               </label>
               <input
                 type="text"
+                readOnly={!!selectedItem}
                 value={itemTitle}
                 onChange={(e) => setItemTitle(e.target.value)}
                 className="w-full bg-slate-50 text-slate-900 text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:bg-white focus:border-gold-500 focus:outline-none font-medium"
@@ -307,7 +363,11 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
                   <input
                     type="date"
                     value={pickupDate}
-                    onChange={(e) => setPickupDate(e.target.value)}
+                    onChange={(e) => {
+                      const date = e.target.value;
+                      setPickupDate(date);
+                      if (date && (tour || returnDate < date)) setReturnDate(addDays(date, nights));
+                    }}
                     min={todayStr}
                     className="w-full bg-slate-50 text-slate-900 text-xs px-2.5 py-2.5 rounded-xl border border-slate-200 focus:bg-white focus:border-gold-500 focus:outline-none"
                     required
@@ -336,7 +396,7 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
                     type="date"
                     value={returnDate}
                     onChange={(e) => setReturnDate(e.target.value)}
-                    min={pickupDate}
+                    min={pickupDate ? addDays(pickupDate, nights) : todayStr}
                     className="w-full bg-slate-50 text-slate-900 text-xs px-2.5 py-2.5 rounded-xl border border-slate-200 focus:bg-white focus:border-gold-500 focus:outline-none"
                     required
                   />
@@ -365,7 +425,7 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
                 <input
                   type="number"
                   min="1"
-                  max="50"
+                  max={capacity}
                   value={passengerCount}
                   onChange={(e) => setPassengerCount(parseInt(e.target.value) || 1)}
                   className="w-full bg-slate-50 text-slate-900 text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:bg-white focus:border-gold-500 focus:outline-none"
@@ -471,7 +531,10 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
             <div className="flex items-center justify-between pt-4">
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => {
+                  setError(null);
+                  setStep(1);
+                }}
                 className="inline-flex items-center space-x-1.5 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -501,9 +564,9 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
                   <h4 className="text-base font-bold text-white">{itemTitle}</h4>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-slate-400 block">Estimated Fare</span>
+                  <span className="text-xs text-slate-400 block">Estimated fare</span>
                   <span className="text-xl font-extrabold text-gold-400">
-                    {formatCurrency(estimatedAmount)}
+                    {estimatedAmount ? formatCurrency(estimatedAmount) : 'Quote on request'}
                   </span>
                 </div>
               </div>
@@ -511,11 +574,15 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
               <div className="grid grid-cols-2 gap-2 text-xs text-slate-300">
                 <div>
                   <span className="text-slate-400 block">Pickup:</span>
-                  <span className="font-medium text-white">{pickupLocation} ({pickupDate} {pickupTime})</span>
+                  <span className="font-medium text-white">
+                    {pickupLocation} ({pickupDate} {pickupTime})
+                  </span>
                 </div>
                 <div>
                   <span className="text-slate-400 block">Destination:</span>
-                  <span className="font-medium text-white">{destination} ({returnDate})</span>
+                  <span className="font-medium text-white">
+                    {destination} · Return {returnDate} {returnTime} IST · {passengerCount} travellers
+                  </span>
                 </div>
               </div>
             </div>
@@ -523,7 +590,7 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
             {/* Offline Payment Selection */}
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Choose Offline Payment Mode
+                Payment preference · Wait for availability and final fare before paying
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
@@ -551,42 +618,57 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
                     desc: 'Pay cash directly to driver upon pickup',
                     icon: User,
                   },
-                ].map((item) => {
-                  const selected = paymentMethod === item.id;
-                  const Icon = item.icon;
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => setPaymentMethod(item.id as PaymentMethod)}
-                      className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
-                        selected
-                          ? 'border-gold-500 bg-gold-50/50 shadow-sm'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center space-x-2.5">
-                        <div
-                          className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                            selected ? 'bg-gold-500 text-navy-950' : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h5 className="text-xs font-bold text-slate-900">{item.title}</h5>
-                          <p className="text-[11px] text-slate-500">{item.desc}</p>
+                ]
+                  .filter((item) => estimatedAmount || item.id.startsWith('pay_'))
+                  .map((item) => {
+                    const selected = paymentMethod === item.id;
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={item.id}
+                        role="button"
+                        aria-pressed={selected}
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setPaymentMethod(item.id as PaymentMethod);
+                          }
+                        }}
+                        onClick={() => setPaymentMethod(item.id as PaymentMethod)}
+                        className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
+                          selected
+                            ? 'border-gold-500 bg-gold-50/50 shadow-sm'
+                            : 'border-slate-200 hover:border-slate-300 bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center space-x-2.5">
+                          <div
+                            className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                              selected ? 'bg-gold-500 text-navy-950' : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h5 className="text-xs font-bold text-slate-900">{item.title}</h5>
+                            <p className="text-[11px] text-slate-500">{item.desc}</p>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
               </div>
             </div>
 
             <div className="flex items-center justify-between pt-4">
               <button
                 type="button"
-                onClick={() => setStep(2)}
+                disabled={isSubmitting}
+                onClick={() => {
+                  setError(null);
+                  setStep(2);
+                }}
                 className="inline-flex items-center space-x-1.5 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -601,11 +683,11 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Creating Booking in Database...</span>
+                    <span>Sending…</span>
                   </>
                 ) : (
                   <>
-                    <span>Confirm Offline Booking</span>
+                    <span>Send request</span>
                     <CheckCircle2 className="w-4 h-4" />
                   </>
                 )}
@@ -622,7 +704,7 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
                 <CheckCircle2 className="w-7 h-7" />
               </div>
               <h4 className="text-lg font-bold text-emerald-950">
-                Your Booking Request has been Registered!
+                Pending availability and fare confirmation
               </h4>
               <p className="text-xs text-emerald-800 mt-1">
                 Booking Reference Code:{' '}
@@ -633,21 +715,25 @@ export const BookingFormModal: React.FC<BookingFormModalProps> = ({
             </div>
 
             {/* Offline Payment Details */}
-            <OfflinePaymentInstructions
-              amount={createdBooking.estimated_amount}
-              referenceCode={createdBooking.reference_code}
-            />
+            {(paymentMethod === 'upi_payment' || paymentMethod === 'bank_transfer') && (
+              <OfflinePaymentInstructions
+                amount={createdBooking.estimated_amount}
+                referenceCode={createdBooking.reference_code}
+              />
+            )}
 
             {/* Action Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setIsReceiptModalOpen(true)}
-                className="inline-flex items-center space-x-2 bg-navy-950 hover:bg-navy-900 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-sm transition-all"
-              >
-                <UploadCloud className="w-4 h-4 text-gold-400" />
-                <span>Upload Payment Receipt / Screenshot</span>
-              </button>
+              {(paymentMethod === 'upi_payment' || paymentMethod === 'bank_transfer') && (
+                <button
+                  type="button"
+                  onClick={() => setIsReceiptModalOpen(true)}
+                  className="inline-flex items-center space-x-2 bg-navy-950 hover:bg-navy-900 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-sm transition-all"
+                >
+                  <UploadCloud className="w-4 h-4 text-gold-400" />
+                  <span>Upload Payment Receipt / Screenshot</span>
+                </button>
+              )}
 
               <button
                 type="button"
